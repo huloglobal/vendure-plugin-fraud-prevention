@@ -117,14 +117,14 @@ export class FraudPreventionPlugin {
         if (FraudPreventionPlugin.evalClientInternal) {
             FraudPreventionPlugin.evalClientInternal.start();
         } else {
-            FraudPreventionPlugin.evalClientInternal = new EvaluationClient({ packageName: PKG_NAME, packageVersion: PKG_VERSION });
+            FraudPreventionPlugin.evalClientInternal = new EvaluationClient({ packageName: PKG_NAME, packageVersion: PKG_VERSION, site: () => FraudPreventionPlugin.licenceHost || null });
             if (FraudPreventionPlugin.statsProvider) FraudPreventionPlugin.evalClientInternal.setStatsProvider(FraudPreventionPlugin.statsProvider);
             FraudPreventionPlugin.evalClientInternal.start();
         }
     }
     static startEvaluation(): void {
         if (!FraudPreventionPlugin.evalClientInternal) {
-            FraudPreventionPlugin.evalClientInternal = new EvaluationClient({ packageName: PKG_NAME, packageVersion: PKG_VERSION });
+            FraudPreventionPlugin.evalClientInternal = new EvaluationClient({ packageName: PKG_NAME, packageVersion: PKG_VERSION, site: () => FraudPreventionPlugin.licenceHost || null });
             FraudPreventionPlugin.evalClientInternal.start();
         }
     }
