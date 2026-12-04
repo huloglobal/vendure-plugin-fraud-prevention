@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HULO Global Limited
 /**
  * Small pure helpers: CIDR matching for IPv4 and IPv6 blocklist ranges
  * (Spamhaus DROP ships ranges, and the previous implementation never

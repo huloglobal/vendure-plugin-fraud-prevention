@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HULO Global Limited
 /**
  * Validation and masking for admin REST input (kept out of the controller so
  * it can be unit-tested without Nest).

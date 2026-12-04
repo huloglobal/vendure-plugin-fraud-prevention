@@ -384,7 +384,12 @@ the proxy notice, the dashboard widget, extension events.
 queue (approve captures an authorised payment, reject cancels and refunds),
 the HTTP fulfilment gate, nightly threat feeds and custom feed URLs, e-mail and
 chat alerts (monitor-mode alerts included), the weekly report and the setup
-checklist. When a licence lapses, enforce works as hold and the premium parts
+checklist. The built-in disposable-domain and Tor exit lists are HULO-curated
+lists served by the HULO licence server to installs with a licence key or an
+active evaluation (the request carries the key or evaluation token, nothing
+about your customers); if HULO cannot be reached, the sync uses the public
+upstream list that time, and a failed sync keeps the last good list. FireHOL,
+Spamhaus DROP and custom feeds are fetched from their publishers. When a licence lapses, enforce works as hold and the premium parts
 stop; data and settings are kept. Licences:
 https://huloglobal.com/vendure-plugins/fraud-prevention/.
 
@@ -396,9 +401,33 @@ including a best-effort index on Vendure's `payment(createdAt)`; upgrading
 from the pre-plugin HULO implementation preserves all existing config, log
 and list data. Block/allow list ranges accept IPv4 and IPv6 CIDR notation.
 
-## License
+## Licence and source code
 
-AGPL-3.0-only — commercial licences available from HULO Global.
+This package is free software under the
+[GNU Affero General Public License version 3](./LICENSE) (`AGPL-3.0-only`).
+You may run, copy, study, modify and redistribute it under that licence,
+whether you got it from the [public source](https://github.com/huloglobal/vendure-plugin-fraud-prevention) or from npm.
+
+- **Modified versions used over a network:** if you modify this plugin and
+  let other people use it over a network (for example shop staff in the
+  admin or shoppers on the storefront), section 13 of the AGPL requires you
+  to offer those users the complete source code of your modified version.
+- **What HULO sells:** licence keys that switch on the licensed features,
+  updates and security notices delivered through HULO's services,
+  HULO-hosted services and support. These are sold separately from the code
+  and buying them does not change your rights under the AGPL. See the
+  [Plugin Terms](https://huloglobal.com/legal/terms/) and
+  [Open source and licensing](https://huloglobal.com/legal/open-source/).
+- **Update and security notices:** the admin's update banner asks the HULO
+  licence server (`POST /licence/updates/check`) once a day, sending the plugin
+  name, its version and the licence key or evaluation token, and nothing
+  about the shop's customers. Installs without a key or active evaluation see
+  no update or security notices and the one-click updater is off; installing
+  any version with npm or yarn is unaffected.
+- **Names and logos:** the AGPL does not licence the "HULO" and
+  "HULO Global" names or logos. Please do not use them for a modified
+  version.
+- **Source for this version:** https://github.com/huloglobal/vendure-plugin-fraud-prevention/tree/v0.23.0
 
 ## Buying a licence
 

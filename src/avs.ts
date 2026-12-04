@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HULO Global Limited
 /**
  * Card-check helpers: postcode / AVS, Stripe Radar risk level and 3-D
  * Secure outcome.

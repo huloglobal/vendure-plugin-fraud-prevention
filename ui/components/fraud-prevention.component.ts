@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HULO Global Limited
 import { Component, OnInit, ChangeDetectorRef, ViewChild, ElementRef } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { HttpClient } from '@angular/common/http';
@@ -152,6 +154,26 @@ type Tab = 'overview' | 'rules' | 'review' | 'lists' | 'simulate' | 'lookup' | '
                     <input class="eval-email" style="min-width:280px" type="text" placeholder="eyJhbGciOi…" [(ngModel)]="licenceKeyInput" [disabled]="activating">
                     <button class="gbtn gbtn-primary gbtn-sm" (click)="activateLicence()" [disabled]="activating || !licenceKeyInput">{{ activating ? 'Verifying…' : 'Activate' }}</button>
                 </div>
+            </div>
+        </vdr-page-block>
+        <!-- 2026-12: security notices (licensed installs), AGPL source link and support (shown to everyone). -->
+        <vdr-page-block *ngIf="meta?.update?.security">
+            <div class="lic-banner" role="alert" style="border-left:4px solid #c0392b">
+                <div>
+                    <strong>Security update available</strong>: v{{ meta.update.current }} is affected by
+                    <ng-container *ngFor="let a of meta.update.advisories; let last = last"><a *ngIf="a.url" [href]="a.url" target="_blank" rel="noopener">{{ a.id }}</a><span *ngIf="!a.url">{{ a.id }}</span> ({{ a.severity }}, fixed in v{{ a.fixedIn }}): {{ a.summary }}<span *ngIf="!last">; </span></ng-container>.
+                    Please update to v{{ meta.update.latest }}.
+                </div>
+            </div>
+        </vdr-page-block>
+        <vdr-page-block>
+            <div class="hulo-oss-line" style="font-size:12px;opacity:.85;margin:2px 0 6px">
+                Free software under the GNU AGPL-3.0:
+                <a [href]="meta?.update?.source?.sourceUrl || 'https://github.com/huloglobal/vendure-plugin-fraud-prevention'" target="_blank" rel="noopener">source code<span *ngIf="meta?.update?.current"> for v{{ meta.update.current }}</span> ↗</a>.
+                If you modify it and let others use it over a network, offer them your modified source.
+                <span *ngIf="meta?.update?.licenceRequired">Update and security notices and the one-click updater come with a licence key or an active evaluation.</span>
+                Support is for licensed customers: please quote your licence key or order number at
+                <a href="https://huloglobal.com/support" target="_blank" rel="noopener">huloglobal.com/support</a>.
             </div>
         </vdr-page-block>
         <vdr-page-block *ngIf="updateAvailable()">

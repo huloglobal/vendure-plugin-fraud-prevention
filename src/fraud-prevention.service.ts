@@ -1,6 +1,8 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HULO Global Limited
 import {
     LicenceStore, adapterFor, PurchaseClaimClient, PluginPrefs, WeeklyDigest, composeDigest, formatStat,
-    smtpTransportFromEnv, describeLicence, licenceLifecycleNotice,
+    smtpTransportFromEnv, describeLicence, licenceLifecycleNotice, hostedRequest,
     DigestMail, DigestStat, DigestTip, EvaluationState, LicenceStatus, WeeklyDigestSettings,
 } from '@huloglobal/vendure-licence-sdk';
 import { createHash } from 'crypto';
@@ -32,7 +34,7 @@ import {
     FraudSignal,
     RiskLevel,
 } from './types';
-import { BUILTIN_DISPOSABLE_DOMAINS, FRAUD_SOURCES } from './fraud-sources';
+import { BUILTIN_DISPOSABLE_DOMAINS, FRAUD_PREVENTION_PACKAGE, FRAUD_SOURCES, FraudSource } from './fraud-sources';
 import { clientIpFromRequest, ignoredForwarding, ipInCidr, isCidr, normalizeEmail, normaliseIp, ClientIpOptions, ClientIpRequest } from './net-util';
 import { convertLimit, formatMinor, limitScale, normaliseCurrency } from './money';
 import { FraudAssessedEvent, FraudCaseOpenedEvent, FraudCaseResolvedEvent, FraudEventSubject, FraudPaymentRefusedEvent } from './events';
@@ -2117,7 +2119,7 @@ export class FraudPreventionService implements OnModuleInit {
         const source = FRAUD_SOURCES[sourceKey];
         if (!source) return { success: false, entries: 0, message: 'Unknown source' };
         try {
-            const data = await this.fetchUrl(source.url);
+            const data = await this.fetchSourceData(source);
             const inserted = await this.parseAndStore(sourceKey, source.type, data);
             Logger.info(`Synced ${inserted} entries from ${source.name}`, loggerCtx);
             return { success: true, entries: inserted, message: `Synced ${inserted} entries from ${source.name}` };
@@ -2125,6 +2127,26 @@ export class FraudPreventionService implements OnModuleInit {
             Logger.error(`Feed sync failed for ${source.name}: ${e.message}`, loggerCtx);
             return { success: false, entries: 0, message: `Failed: ${e.message}` };
         }
+    }
+
+    /**
+     * Feed data for a built-in source. HULO-curated lists come from the HULO
+     * licence server with this install's licence key or evaluation token (no
+     * shop or shopper data is sent). Only when HULO is unreachable does the
+     * sync fall back to the public upstream; a refused key gets nothing, and
+     * any failure leaves the last good rows in place.
+     */
+    private async fetchSourceData(source: FraudSource): Promise<string> {
+        if (!source.hosted) return this.fetchUrl(source.url);
+        const r = await hostedRequest<string>(FRAUD_PREVENTION_PACKAGE, `/hosted/fraud-feed/${encodeURIComponent(source.hosted)}`, {
+            as: 'text', timeoutMs: 20_000, maxBytes: 30 * 1024 * 1024,
+        });
+        if (r.state === 'ok' && typeof r.body === 'string') return r.body;
+        if (r.state === 'licence-required') {
+            throw new Error('the HULO-curated list needs a valid licence key or an active evaluation');
+        }
+        Logger.warn(`HULO feed ${source.hosted} unavailable (${r.reason || r.status}); using the public upstream this time`, loggerCtx);
+        return this.fetchUrl(source.url);
     }
 
     /** Retry a statement a few times when InnoDB / Postgres reports a deadlock or lock timeout. */

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HULO Global Limited
 /**
  * Public threat feeds synced into `fraud_blocklist`. Keys and types are
  * unchanged from the pre-plugin implementation so previously synced rows
@@ -9,20 +11,28 @@ export interface FraudSource {
     url: string;
     type: 'email_domain' | 'ip' | 'ip_range';
     description: string;
+    /** Served by the HULO licence server as a HULO-curated list (key or
+     *  evaluation required). `url` is the public upstream, used only when
+     *  HULO cannot be reached. */
+    hosted?: string;
 }
+
+export const FRAUD_PREVENTION_PACKAGE = '@huloglobal/vendure-plugin-fraud-prevention';
 
 export const FRAUD_SOURCES: Record<string, FraudSource> = {
     disposableEmails: {
         name: 'Disposable Email Domains',
         url: 'https://raw.githubusercontent.com/disposable-email-domains/disposable-email-domains/master/disposable_email_blocklist.conf',
         type: 'email_domain',
-        description: 'Community-maintained list of ~3,500 disposable email domains',
+        description: 'Disposable e-mail domains, HULO-curated (community list with HULO corrections)',
+        hosted: 'disposable-domains',
     },
     torExitNodes: {
         name: 'Tor Exit Nodes',
         url: 'https://check.torproject.org/torbulkexitlist',
         type: 'ip',
-        description: 'Official Tor Project exit node IP list',
+        description: 'Tor Project exit relays, HULO-curated',
+        hosted: 'tor-exits',
     },
     firehol1: {
         name: 'FireHOL Level 1 (High Confidence)',

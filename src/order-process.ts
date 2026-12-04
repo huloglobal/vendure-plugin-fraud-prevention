@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HULO Global Limited
 import { Injector, Logger, OrderProcess, OrderState } from '@vendure/core';
 import { FraudPreventionService } from './fraud-prevention.service';
 

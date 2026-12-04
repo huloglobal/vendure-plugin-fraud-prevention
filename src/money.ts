@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HULO Global Limited
 /**
  * Money for the value limits and signal details. Vendure stores every amount
  * as an integer in hundredths of the currency's major unit (its default

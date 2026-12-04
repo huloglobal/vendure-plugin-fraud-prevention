@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HULO Global Limited
 import { RequestContext, VendureEvent } from '@vendure/core';
 import type { FraudAssessment } from './types';
 

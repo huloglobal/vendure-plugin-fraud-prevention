@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HULO Global Limited
 /**
  * Shared e-mail layout for every message the plugin sends: the customer
  * held / approved / rejected notices and the admin fraud alerts.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HULO Global Limited
 /**
  * Admin fraud-alert content (premium e-mail alerts). Each builder returns
  * structured content that `alertEmail` lays out in the shared, compact
