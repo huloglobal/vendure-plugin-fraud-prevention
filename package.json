@@ -1,6 +1,6 @@
 {
   "name": "@huloglobal/vendure-plugin-fraud-prevention",
-  "version": "0.23.0",
+  "version": "0.23.1",
   "description": "Fraud prevention for Vendure: every order is risk-scored on the server (velocity, lists, disposable emails, card AVS/CVC, Stripe Radar, 3-D Secure); block-level orders are refused before the charge, risky ones held for review.",
   "license": "AGPL-3.0-only",
   "author": "Wayne Garrison <wayne@garrison.me.uk>",
