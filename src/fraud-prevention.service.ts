@@ -50,6 +50,7 @@ import {
     postcodesDiffer,
     threeDsFailed,
 } from './avs';
+import { guardedLookup, validateFeedUrl } from './feed-url';
 import { domainHasMx, lookupIpIntel, looksGibberish, IpIntel } from './ip-intel';
 import { DEFAULT_TEMPLATES, MessageKind, buildCustomerMessage } from './templates';
 import { EmailBrand, renderEmail } from './email-layout';
@@ -2327,7 +2328,7 @@ export class FraudPreventionService implements OnModuleInit {
         const feed = rows[0];
         if (!feed) return { success: false, entries: 0, message: 'Feed not found' };
         try {
-            const data = await this.fetchUrl(feed.url);
+            const data = await this.fetchUrl(feed.url, 0, true);
             const inserted = await this.parseAndStore(this.customSourceKey(id), feed.listType, data);
             await this.db.query(
                 `UPDATE fraud_custom_feed SET lastSyncedAt = NOW(), lastCount = ?, lastError = NULL, updatedAt = NOW() WHERE id = ?`,
@@ -2345,30 +2346,27 @@ export class FraudPreventionService implements OnModuleInit {
         }
     }
 
-    /** Reject non-http(s) schemes and obvious internal targets (SSRF guard). */
+    /** Reject non-http(s) schemes and internal targets (SSRF guard, see feed-url.ts). */
     private validateFeedUrl(url: string): string | null {
-        let u: URL;
-        try { u = new URL(url); } catch { return 'That doesn\'t look like a valid URL.'; }
-        if (u.protocol !== 'http:' && u.protocol !== 'https:') return 'Only http(s) feed URLs are supported.';
-        const host = u.hostname.toLowerCase();
-        const isPrivate =
-            host === 'localhost' || host.endsWith('.localhost') ||
-            /^127\./.test(host) || host === '::1' || host === '0.0.0.0' ||
-            /^10\./.test(host) || /^192\.168\./.test(host) ||
-            /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
-            /^169\.254\./.test(host) || /^fe80:/i.test(host) || /^f[cd][0-9a-f]{2}:/i.test(host);
-        if (isPrivate) return 'Internal / private addresses are not allowed for feed URLs.';
-        return null;
+        return validateFeedUrl(url);
     }
 
-    private fetchUrl(url: string, hops = 0): Promise<string> {
+    /** `guarded` (admin-entered custom feeds): every hop is re-validated and
+     *  host names must resolve to public addresses only. */
+    private fetchUrl(url: string, hops = 0, guarded = false): Promise<string> {
         return new Promise((resolve, reject) => {
             if (hops > 4) return reject(new Error('Too many redirects'));
+            if (guarded) {
+                const err = validateFeedUrl(url);
+                if (err) return reject(new Error(err));
+            }
             const client = url.startsWith('https') ? https : http;
-            const req = client.get(url, { timeout: 30_000 }, res => {
+            const req = client.get(url, guarded ? { timeout: 30_000, lookup: guardedLookup as any } : { timeout: 30_000 }, res => {
                 if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
                     res.resume();
-                    this.fetchUrl(res.headers.location, hops + 1).then(resolve).catch(reject);
+                    let next: string;
+                    try { next = new URL(String(res.headers.location), url).toString(); } catch { return reject(new Error('Bad redirect')); }
+                    this.fetchUrl(next, hops + 1, guarded).then(resolve).catch(reject);
                     return;
                 }
                 if (res.statusCode && res.statusCode >= 400) {
