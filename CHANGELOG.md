@@ -5,6 +5,16 @@ documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and this project
 adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.23.2] — 2026-12-14
+
+### Fixed
+- **MySQL 8.** The start-up schema check adds columns and indexes with `ADD … IF NOT EXISTS`, which MySQL 8 rejects with a syntax error. The check stopped at the first one ("Schema init failed: … near 'IF NOT EXISTS mode …'"), so on MySQL 8 every table after `fraud_config` (`fraud_log`, `fraud_blocked_orders`, `fraud_blocklist` and the rest) was never created, on new installs as well as upgrades. Licence SDK 0.16.1 turns each statement into an `information_schema` check and a plain one. Nothing changes on MariaDB or PostgreSQL.
+- **PostgreSQL.** `addCustomFeed` answered the new feed's id as a string; it is a number, as on MySQL and MariaDB.
+- Needs `@huloglobal/vendure-licence-sdk` 0.16.1 or later (MySQL 8 support; ids as numbers on PostgreSQL).
+
+### Changed
+- Checked on MySQL 8.4, MariaDB 12 and PostgreSQL 17: the full end-to-end suite passes on each, as a fresh install and as an upgrade from 0.23.1 and 0.20.6.
+
 ## [0.23.1] — 2026-12-10
 
 ### Security
