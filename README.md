@@ -395,7 +395,7 @@ https://huloglobal.com/vendure-plugins/fraud-prevention/.
 
 ## Compatibility
 
-Vendure `>=3.5 <4`. MariaDB/MySQL and PostgreSQL (through the licence SDK's
+Vendure `>=3.5 <4`. MySQL 8, MariaDB and PostgreSQL (through the licence SDK's
 SQL dialect adapter). Tables are created/migrated automatically on boot,
 including a best-effort index on Vendure's `payment(createdAt)`; upgrading
 from the pre-plugin HULO implementation preserves all existing config, log

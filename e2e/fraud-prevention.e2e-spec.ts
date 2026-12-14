@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HULO Global Limited
 import { LanguageCode, mergeConfig, PaymentMethodHandler, RequestContext, TransactionalConnection } from '@vendure/core';
-import { createTestEnvironment, registerInitializer, MysqlInitializer, testConfig } from '@vendure/testing';
+import { createTestEnvironment, testConfig } from '@vendure/testing';
 import gql from 'graphql-tag';
 import { initialData } from '../../../e2e-shared/initial-data';
+import { e2eDatabase } from '../../../e2e-shared/db';
 import { FraudPreventionPlugin } from '../src/plugin';
 import { FraudPreventionService } from '../src/fraud-prevention.service';
 import { FraudPreventionController } from '../src/fraud-prevention.controller';
 import { formatMinor } from '../src/money';
-import { RateLimiter } from '@huloglobal/vendure-licence-sdk';
+import { adapterFor, RateLimiter } from '@huloglobal/vendure-licence-sdk';
 
 /** A card-like handler: settles immediately, supports full refunds and
  *  voids, so the reject → cancel + refund path exercises real Vendure
@@ -46,33 +47,16 @@ const e2eAuthHandler = new PaymentMethodHandler({
  * ships secrets and never fails on a machine without a database:
  *   FP_E2E_DB_HOST FP_E2E_DB_PORT FP_E2E_DB_USER FP_E2E_DB_PASS
  */
-const DB = process.env.FP_E2E_DB_HOST
-    ? {
-          host: process.env.FP_E2E_DB_HOST,
-          port: Number(process.env.FP_E2E_DB_PORT || 3306),
-          username: process.env.FP_E2E_DB_USER || 'root',
-          password: process.env.FP_E2E_DB_PASS || '',
-      }
-    : null;
+const DB = e2eDatabase({ legacyPrefix: 'FP' });
 
 const PORT = 3063;
 const BASE = `http://localhost:${PORT}`;
-const run = DB ? describe : describe.skip;
+const run = DB.describe;
 
-run('@huloglobal/vendure-plugin-fraud-prevention (MariaDB)', () => {
-    registerInitializer('mysql', new MysqlInitializer());
-
+run(`@huloglobal/vendure-plugin-fraud-prevention (${DB.label})`, () => {
     const config = mergeConfig(testConfig, {
         apiOptions: { port: PORT },
-        dbConnectionOptions: {
-            type: 'mysql' as const,
-            host: DB!.host,
-            port: DB!.port,
-            username: DB!.username,
-            password: DB!.password,
-            database: 'hulo_fp_e2e',
-            synchronize: true,
-        },
+        dbConnectionOptions: DB.dbConnectionOptions,
         // The plugin reads the client IP from Order.customFields.ip — the
         // host is responsible for declaring + populating it (documented in
         // the README). Register it here as a host would.
@@ -86,7 +70,8 @@ run('@huloglobal/vendure-plugin-fraud-prevention (MariaDB)', () => {
     });
     const { server, adminClient, shopClient } = createTestEnvironment(config);
 
-    const raw = () => (server as any).app.get(TransactionalConnection).rawConnection as { query(sql: string, params?: any[]): Promise<any> };
+    // Through the SDK's dialect adapter, like the plugins' own SQL: unchanged on MariaDB / MySQL, translated on Postgres.
+    const raw = () => adapterFor((server as any).app.get(TransactionalConnection).rawConnection) as { query(sql: string, params?: any[], opts?: any): Promise<any> };
 
     beforeAll(async () => {
         await server.init({ initialData, productsCsvPath: '', customerCount: 0 } as any);
@@ -873,7 +858,7 @@ run('@huloglobal/vendure-plugin-fraud-prevention (MariaDB)', () => {
         const t = await checkoutToArrangingPayment('abandoned.cart@example.com');
         expect(t.state).toBe('ArrangingPayment');
         const id = num(t.id);
-        await raw().query(`UPDATE \`order\` SET updatedAt = DATE_SUB(NOW(), INTERVAL 20 MINUTE) WHERE id = ?`, [id]);
+        await raw().query(`UPDATE \`order\` SET \`updatedAt\` = DATE_SUB(NOW(), INTERVAL 20 MINUTE) WHERE id = ?`, [id]);
         expect(await svc().scoreUnpaidOrders()).toBeGreaterThanOrEqual(1);
         const rows = await raw().query(`SELECT action FROM fraud_log WHERE orderId = ?`, [id]);
         expect(rows.map((r: any) => r.action)).toEqual(['unpaid']);

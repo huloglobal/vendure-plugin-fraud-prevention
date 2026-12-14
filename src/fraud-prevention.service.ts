@@ -2243,8 +2243,8 @@ export class FraudPreventionService implements OnModuleInit {
         try {
             await runner.connect();
             const acquired = this.db.dialect === 'postgres'
-                ? await runner.query(`SELECT pg_try_advisory_lock(${FEED_SYNC_LOCK_KEY}) AS ok`).catch(() => null)
-                : await runner.query(`SELECT GET_LOCK('hulo_fraud_feed_sync', 0) AS ok`).catch(() => null);
+                ? await runner.query(`SELECT pg_try_advisory_lock(${FEED_SYNC_LOCK_KEY}) AS ok`).catch(() => null) // sql-guard: dialect-specific (session-bound advisory lock)
+                : await runner.query(`SELECT GET_LOCK('hulo_fraud_feed_sync', 0) AS ok`).catch(() => null); // sql-guard: dialect-specific (session-bound advisory lock)
             const row = Array.isArray(acquired) ? acquired[0] : null;
             if (row && (row.ok === false || row.ok === 0 || row.ok === '0' || row.ok === 'f')) {
                 return { results: [{ source: 'all', success: false, entries: 0, message: 'A feed sync is already running in another process' }] };
@@ -2255,8 +2255,8 @@ export class FraudPreventionService implements OnModuleInit {
             this.syncInFlight = false;
             if (dbLock) {
                 await (this.db.dialect === 'postgres'
-                    ? runner.query(`SELECT pg_advisory_unlock(${FEED_SYNC_LOCK_KEY})`)
-                    : runner.query(`SELECT RELEASE_LOCK('hulo_fraud_feed_sync')`)).catch(() => undefined);
+                    ? runner.query(`SELECT pg_advisory_unlock(${FEED_SYNC_LOCK_KEY})`) // sql-guard: dialect-specific (session-bound advisory lock)
+                    : runner.query(`SELECT RELEASE_LOCK('hulo_fraud_feed_sync')`)).catch(() => undefined); // sql-guard: dialect-specific (session-bound advisory lock)
             }
             await runner.release().catch(() => undefined);
         }
